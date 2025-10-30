@@ -1,9 +1,18 @@
-#!/Python27/python.exe
+#!/usr/bin/env python3
 
-import sys, gzip, StringIO, sys, math, os, getopt, time, json, socket
-import urllib2
+import sys
+import gzip
+from io import BytesIO
+import math
+import os
+import getopt
+import time
+import json
+import socket
+from urllib.request import Request, build_opener
+from urllib.error import HTTPError, URLError
 import MySQLdb
-import ConfigParser
+import configparser
 from datetime import datetime
 
 try:
@@ -12,7 +21,7 @@ try:
 except ImportError:
 	CANSTOMP = False
 
-conf = ConfigParser.ConfigParser()
+conf = configparser.ConfigParser()
 conf.read(["init.ini", "init_local.ini"])
 
 base_query = conf.get("ZKB","base_query")
@@ -268,7 +277,7 @@ class Query(object):
 		query_results_JSON = []
 		try:
 			self.queryElements["beforeKillID"]
-		except KeyError, E:
+		except KeyError as E:
 			self.queryElements["beforeKillID"] = fetchLatestKillID(self.startDate)
 		
 		query_complete = False
@@ -276,9 +285,9 @@ class Query(object):
 			result_JSON = []
 			try:
 				single_query_JSON = fetchResult(str(self))
-			except Exception, E:
-				print "Fatal exception, going down in flames"
-				print E
+			except Exception as E:
+				print("Fatal exception, going down in flames")
+				print(E)
 				_dump_results(self,query_results_JSON)	#major failure, dump for restart
 				sys.exit(3)
 			
@@ -304,7 +313,7 @@ class Query(object):
 		if self.IDcount < 2:
 			raise QueryException(-1)
 		query_modifiers = self.queryArgs
-		for key,value in self.queryElements.iteritems():
+		for key, value in self.queryElements.items():
 			if value == True:
 				query_modifiers = "%s/%s" % (key,query_modifiers)	#fetch modifiers must be first
 			else:
@@ -345,13 +354,13 @@ def fetchResults(queryObj,joined_json = []):
 	
 	while query_complete == False:
 		
-		print "fetching: %s" % queryObj
+		print("fetching: %s" % queryObj)
 		
 		try:
 			tmp_JSON = fetchResult(str(queryObj))	#fetch single query result
-		except Exception, E:
-			print "Fatal exception, going down in flames"
-			print E
+		except Exception as E:
+			print("Fatal exception, going down in flames")
+			print(E)
 			_dump_results(queryObj,joined_json)	#major failure, dump for restart
 			sys.exit(3)
 			
@@ -375,9 +384,9 @@ def fetchResult(zkb_url):
 	global sleepTime
 	global gzip_override
 	
-	request = urllib2.Request(zkb_url)
-	request.add_header('Accept-Encoding','gzip')
-	request.add_header('User-Agent',User_Agent)
+	request = Request(zkb_url)
+	request.add_header('Accept-Encoding', 'gzip')
+	request.add_header('User-Agent', User_Agent)
 	
 	#log query
 	
@@ -386,25 +395,25 @@ def fetchResult(zkb_url):
 		time.sleep(default_sleep*tries)	#wait in case of retry
 		
 		try:
-			opener = urllib2.build_opener()	
+			opener = build_opener()
 			raw_zip = opener.open(request)
 			http_header = raw_zip.headers
 			dump_zip_stream = raw_zip.read()
-			#print http_header
-			#print sleepTime
-		except urllib2.HTTPError as e:
+			#print(http_header)
+			#print(sleepTime)
+		except HTTPError as e:
 			#log_filehandle.write("%s: %s\n" % (time.strftime("%Y-%m-%d %H:%M:%S", time.localtime()), e))
-			print "retry %s: %s" %(zkb_url,tries+1)
-			print raw_zip.headers
+			print("retry %s: %s" % (zkb_url, tries+1))
+			print(raw_zip.headers)
 			continue
-		except urllib2.URLError as er:
+		except URLError as er:
 			#log_filehandle.write("%s: %s\n" % (time.strftime("%Y-%m-%d %H:%M:%S", time.localtime()), er))
-			print "URLError.  Retry %s: %s" %(zkb_url,tries+1)
-			print raw_zip.headers
+			print("URLError.  Retry %s: %s" % (zkb_url, tries+1))
+			print(raw_zip.headers)
 			continue
 		except socket.error as err:
 			#log_filehandle.write("%s: %s\n" % (time.strftime("%Y-%m-%d %H:%M:%S", time.localtime()), err))
-			print "Socket Error.  Retry %s: %s" %(zkb_url,tries+1)
+			print("Socket Error.  Retry %s: %s" % (zkb_url, tries+1))
 		
 		if snooze_routine == "HOURLY":
 			sleepTime = _hourlySnooze(http_header)
@@ -415,14 +424,14 @@ def fetchResult(zkb_url):
 			
 		if gzip_override == 0:	#Hard override of gzip encoding
 			try:
-				dump_IOstream = StringIO.StringIO(dump_zip_stream)
+				dump_IOstream = BytesIO(dump_zip_stream)
 				zipper = gzip.GzipFile(fileobj=dump_IOstream)
 				JSON_obj = json.load(zipper)
 			except ValueError as errr:
 				#log_filehandle.write("%s: %s\n" % (time.strftime("%Y-%m-%d %H:%M:%S", time.localtime()), errr))
-				print "Empty response.  Retry %s: %s" %(zkb_url,tries+1)
+				print("Empty response.  Retry %s: %s" % (zkb_url, tries+1))
 			except IOError as errrr:
-				print "gzip header broken.  Disabling gzip and retry"
+				print("gzip header broken.  Disabling gzip and retry")
 				gzip_override = 1
 				fetchResult(zkb_url)
 			else:
@@ -431,13 +440,13 @@ def fetchResult(zkb_url):
 			try:
 				JSON_obj = json.loads(dump_zip_stream)
 			except ValueError:	#if stream is grossly not-JSON
-				print "Unable to read return.  enabling gzip again"
+				print("Unable to read return.  enabling gzip again")
 				gzip_override = 0
 				fetchResult(zkb_url)
 			break
 			
 	else:
-		print http_header
+		print(http_header)
 		sys.exit(2)
 	
 	return JSON_obj
@@ -479,7 +488,7 @@ def _snoozeSetter(http_header):
 	try:
 		query_limit = int(http_header["X-Bin-Max-Requests"])
 	except KeyError as e:
-		print "WARNING: http_header key 'X-Bin-Max-Requests' not found"
+		print("WARNING: http_header key 'X-Bin-Max-Requests' not found")
 		query_limit = int(conf.get("ZKB","query_limit"))
 		snooze_timer = query_limit/(24*60*60)	#requests per day
 			
@@ -501,12 +510,12 @@ def _hourlySnooze(http_header):
 		allowance = int(http_header["X-Bin-Max-Requests"])
 		
 	except KeyError as e:
-		print "WARNING: X-Bin-Max-Requests not defined in header"
+		print("WARNING: X-Bin-Max-Requests not defined in header")
 		return default_sleep
 	try:
 		progress = int(http_header["X-Bin-Request-Count"])
 	except KeyError as e:
-		print "WARNING: X-Bin-Request-Count not defined in header"
+		print("WARNING: X-Bin-Request-Count not defined in header")
 	
 	snooze = (3600 / allowance) * query_mod
 	
@@ -531,7 +540,7 @@ def _dump_results(queryObj,results_json):
 	dump.close()
 
 def crash_recovery():
-	print "recovering from file"
+	print("recovering from file")
 	dump_obj = json.load(open(result_dumpfile))
 	query_address = dump_obj.pop(0)
 	query_startdate = dump_obj.pop(0)
@@ -551,10 +560,10 @@ def main():
 	#newQuery.characterID(628592330)
 	#newQuery.losses
 	
-	print newQuery2
-	
+	print(newQuery2)
+
 	test_return = newQuery2.fetch()
-	print len(test_return)
+	print(len(test_return))
 	
 if __name__ == "__main__":
 	main()	

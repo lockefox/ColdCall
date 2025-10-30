@@ -1,9 +1,18 @@
-#!/Python27/python.exe
+#!/usr/bin/env python3
 
-import sys, gzip, StringIO, sys, math, os, getopt, time, json, socket
-import urllib2
+import sys
+import gzip
+from io import BytesIO
+import math
+import os
+import getopt
+import time
+import json
+import socket
+from urllib.request import Request, build_opener
+from urllib.error import HTTPError, URLError
 import MySQLdb
-import ConfigParser
+import configparser
 from datetime import datetime, timedelta
 
 from eveapi import eveapi
@@ -12,7 +21,7 @@ import zkb
 #import webapp2
 #from google.appengine.ext import ndb
 ##need appengine SDK: https://developers.google.com/appengine/downloads#Google_App_Engine_SDK_for_Python
-conf = ConfigParser.ConfigParser()
+conf = configparser.ConfigParser()
 conf.read(["init.ini", "init_local.ini"])
 
 cursor = None
@@ -40,7 +49,7 @@ def db_init():
 	global cursor,db
 	db = MySQLdb.connect(host=db_IP, user=db_user, passwd=db_pw, port=db_port, db=db_schema)
 	cursor = db.cursor()
-	print "DB connection:\tGOOD"
+	print("DB connection:\tGOOD")
 	#Check for existing tables
 	cursor.execute("SHOW TABLES LIKE '%s'" % db_participants)
 	#db.commit()
@@ -51,12 +60,12 @@ def db_init():
 		try:
 			cursor.execute(create_db)
 			db.commit()
-		except Exception, e:
-			print e
+		except Exception as e:
+			print(e)
 			sys.exit(2)
-		print "%s.%s table:\tCREATED" % (db_schema,db_participants)
+		print("%s.%s table:\tCREATED" % (db_schema, db_participants))
 	else:
-		print "%s.%s table:\tGOOD" % (db_schema,db_participants)
+		print("%s.%s table:\tGOOD" % (db_schema, db_participants))
 		
 	cursor.execute("SHOW TABLES LIKE '%s'" % db_fits)
 	#db.commit()
@@ -67,12 +76,12 @@ def db_init():
 		try:
 			cursor.execute(create_db)
 			db.commit()
-		except Exception, e:
-			print e
+		except Exception as e:
+			print(e)
 			sys.exit(2)
-		print "%s.%s table:\tCREATED" % (db_schema,db_fits)
+		print("%s.%s table:\tCREATED" % (db_schema, db_fits))
 	else:
-		print "%s.%s table:\t\tGOOD" % (db_schema,db_fits)
+		print("%s.%s table:\t\tGOOD" % (db_schema, db_fits))
 
 def load_SQL (queryObj):
 	
@@ -80,7 +89,7 @@ def load_SQL (queryObj):
 	kills_obj = []
 	latest_date = ""
 	for zkb_return in queryObj:
-		print "%s: %s\t%s" % (time.strftime("%Y-%m-%d %H:%M:%S", time.localtime()),latest_date,progress)	
+		print("%s: %s\t%s" % (time.strftime("%Y-%m-%d %H:%M:%S", time.localtime()), latest_date, progress))	
 		for kill in zkb_return:
 			kills_obj.append(kill)
 			
@@ -220,7 +229,7 @@ def buildReport(sqlFile = "candidate_US.sql", outFile = "candidates.csv"):
 		#parse corp history to estimate character age
 		total_age = 0
 		estimated_age = 0
-		print "%s:%s" % (character_id,datetime.fromtimestamp(character_info.corporationDate))
+		print("%s:%s" % (character_id, datetime.fromtimestamp(character_info.corporationDate)))
 		earliest_corp_date = datetime.fromtimestamp(character_info.corporationDate)
 		previous_corp_date = earliest_corp_date
 		for corpinfo in corp_history:
@@ -256,7 +265,7 @@ def buildReport(sqlFile = "candidate_US.sql", outFile = "candidates.csv"):
 		total_kills = 0
 		total_losses = 0
 		for zkbreturn in characterQuery:
-			print "%s: fetching kills for %s" % (time.strftime("%Y-%m-%d %H:%M:%S", time.localtime()),character_name)
+			print("%s: fetching kills for %s" % (time.strftime("%Y-%m-%d %H:%M:%S", time.localtime()), character_name))
 			for kill in zkbreturn:
 				if int(kill["victim"]["characterID"]) == int(character_id):
 					total_losses += 1
@@ -299,7 +308,7 @@ def parseargs():
 	try:
 		opts, args = getopt.getopt(sys.argv[1:],"q:h",["scrape_only","report_only","quick"])
 	except getopt.GetoptError:
-		print "invalid arguments"
+		print("invalid arguments")
 		#help()
 		sys.exit(2)
 		
@@ -316,7 +325,7 @@ def parseargs():
 
 			if str(query_start_str) == str(datetime.utcnow().strftime("%Y-%m-%d")):
 				full_scrape = 0
-				print "DB up to date, skipping scrape"
+				print("DB up to date, skipping scrape")
 			else:
 				full_scrape = 1
 			report = 1
@@ -333,7 +342,7 @@ def main():
 		latestID = int(zkb.fetchLatestKillID(str(query_start_str)))
 		query_AR.beforeKillID(latestID)	#preload latest killID
 		
-		print "Fetching data from %s" % query_AR
+		print("Fetching data from %s" % query_AR)
 		kills_obj = load_SQL(query_AR)
 	
 		dumpfile = open("dump_coldcall.json",'w')

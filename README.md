@@ -7,12 +7,26 @@ ColdCall has been designed specifically for [Aideron Robotics](https://aideronro
 
 Dependencies
 ------------
-* [Python 2.7.x](http://www.python.org/getit/)
-* [MySQLdb](http://mysql-python.sourceforge.net/MySQLdb.html#installation)
+* **Python 3.8+** (Python 3.11 or 3.12 recommended)
+* **mysqlclient** (Modern fork of MySQLdb with Python 3 support)
+* **requests** (Modern HTTP library)
 * Entity's [eveapi](https://github.com/ntt/eveapi) (Included as submodule)
 * zkb.py (included until broken out... then submodule)
-* mySQL instance
+* MySQL instance (MySQL 5.7+ or MariaDB 10.3+ recommended)
 * [EVE Data Dump (SDE)](https://www.fuzzwork.co.uk/dump/) strongly recommended
+
+Installation
+------------
+1. Ensure you have Python 3.8 or later installed
+2. Install dependencies:
+   ```bash
+   pip install -r requirements.txt
+   ```
+
+Note: If you encounter issues installing `mysqlclient`, you may need to install system dependencies:
+- **Ubuntu/Debian**: `sudo apt-get install python3-dev default-libmysqlclient-dev build-essential`
+- **macOS**: `brew install mysql-client pkg-config` (requires Homebrew)
+- **Alternatively**, you can use PyMySQL by uncommenting it in `requirements.txt` and commenting out `mysqlclient`
 
 How To Use ColdCall
 -------------------

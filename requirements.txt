@@ -1,0 +1,22 @@
+# Modern Python 3 dependencies for ColdCall
+# Python 3.8+ required
+
+# MySQL database connector
+# Using mysqlclient as a modern replacement for MySQLdb
+# It's a fork of MySQLdb with Python 3 support
+mysqlclient>=2.2.0
+
+# Alternative MySQL connector (uncomment if mysqlclient has installation issues)
+# PyMySQL>=1.1.0
+
+# HTTP requests (modern replacement for urllib2)
+requests>=2.31.0
+
+# Configuration file parsing (built-in, but noting Python 3 requirement)
+# configparser is built-in for Python 3
+
+# Optional: For better development experience
+python-dateutil>=2.8.2
+
+# Optional: For STOMP protocol support (if needed)
+stomp.py>=8.1.0
